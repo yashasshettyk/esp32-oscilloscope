@@ -147,4 +147,13 @@
     gap: 10px;
     width: 100%;
   }
-  
+  .header-actions {
+    margin-left: auto;
+  }
+  .mode-toggle {
+    flex: none;
+  }
+  .mode-toggle button {
+    padding: 6px 12px;
+  }
+}
