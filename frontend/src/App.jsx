@@ -25,6 +25,8 @@ import SetupGuide from "./components/SetupGuide.jsx";
 import Wiring from "./components/Wiring.jsx";
 import FirmwareCode from "./components/FirmwareCode.jsx";
 import LoginDialog from "./components/LoginDialog.jsx";
+import LiveModeDialog from "./components/LiveModeDialog.jsx";
+import { LIVE_NOTICE_KEY } from "./utils/liveMode.js";
 import "./App.css";
 
 const LIVE_TABLE_WINDOW = 1500;
@@ -45,6 +47,7 @@ export default function App() {
   const { isAdmin, login, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [loginOpen, setLoginOpen] = useState(false);
+  const [liveNoticeOpen, setLiveNoticeOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [mode, setMode] = useState("test"); // purely local UI state — no server to ask
   const [deviceIp, setDeviceIp] = useState(() => localStorage.getItem(DEVICE_IP_KEY) || "192.168.4.1");
@@ -73,6 +76,17 @@ export default function App() {
 
   const onMeasurements = useCallback((m) => setMeasurements(m), []);
   const onCursorReadout = useCallback((r) => setCursorReadout(r), []);
+
+  // Switching to Live makes the browser reach out to hardware on the LAN,
+  // which triggers a local-network permission prompt and an "insecure"
+  // warning. Explain that up front rather than letting it look alarming.
+  const handleSetMode = useCallback((next) => {
+    if (next === "live" && localStorage.getItem(LIVE_NOTICE_KEY) !== "true") {
+      setLiveNoticeOpen(true);
+      return;
+    }
+    setMode(next);
+  }, []);
 
   // Zoom from the on-screen pad. delta -1 zooms in (smaller per-division
   // value), +1 zooms out. Volts applies to whichever channels are enabled so
@@ -209,7 +223,7 @@ export default function App() {
       <StatusHeader
         status={headerStatus}
         connected={active.connected}
-        onSetMode={setMode}
+        onSetMode={handleSetMode}
         isAdmin={isAdmin}
         onSignIn={() => setLoginOpen(true)}
         onSignOut={logout}
@@ -282,6 +296,13 @@ export default function App() {
       </main>
 
       <LoginDialog open={loginOpen} onLogin={login} onClose={() => setLoginOpen(false)} />
+
+      <LiveModeDialog
+        open={liveNoticeOpen}
+        deviceIp={deviceIp}
+        onConfirm={() => { setLiveNoticeOpen(false); setMode("live"); }}
+        onCancel={() => setLiveNoticeOpen(false)}
+      />
     </>
   );
 }

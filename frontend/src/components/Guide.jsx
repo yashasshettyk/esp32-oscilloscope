@@ -25,6 +25,32 @@ export default function Guide() {
       </div>
 
       <div className="card">
+        <h3>Why Live mode looks alarming at first</h3>
+        <p>
+          There's no server in the middle: your browser opens a connection
+          straight to the ESP32 on your own network. Browsers treat that as
+          unusual, so the first time you switch to Live you may see a
+          permission prompt about <strong>connecting to devices on your local
+          network</strong>, and the connection may be labelled{" "}
+          <strong>“not secure”</strong>.
+        </p>
+        <p>
+          Both are expected. The "not secure" label just means the ESP32
+          serves plain HTTP and has no certificate — which a £4 microcontroller
+          on your desk isn't going to have. No data leaves your network.
+        </p>
+        <div className="note warn">
+          <p>
+            <strong>On an https:// address, Live mode won't work at all.</strong>{" "}
+            Browsers block a secure page from opening a plain-HTTP connection,
+            so a hosted copy of this app can't reach your device no matter what
+            you allow. Run the app locally over <code>http://</code> for real
+            hardware; a hosted copy is still fully usable in Test mode.
+          </p>
+        </div>
+      </div>
+
+      <div className="card">
         <h3>Reading the scope</h3>
         <ul className="plain">
           <li>The grid is 10 divisions wide, 8 tall — the same layout a real bench scope uses.</li>
