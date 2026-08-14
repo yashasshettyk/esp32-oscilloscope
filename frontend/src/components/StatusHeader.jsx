@@ -77,16 +77,12 @@ export default function StatusHeader({
           </button>
         </div>
 
-        {/* Just the lamp — the Test/Live toggle already says which source is
-            selected, so spelling it out again (plus the sample rate, which is
-            fixed) was noise. The detail lives in the tooltip. */}
-        <div
-          className="pwr"
-          title={showIp ? `${label} · ${status.ip} · ${status.rate} SPS` : `${label} · ${status?.rate ?? 800} SPS`}
-        >
-          <i className={`led ${connected ? "on" : "off"}`} aria-hidden="true" />
-          <span className="sr-only">{label}</span>
-        </div>
+        {/* No visual status indicator: the Test/Live toggle covers the source
+            and the scope itself shows "No signal" when nothing is streaming.
+            Kept as a live region so assistive tech still announces changes. */}
+        <span className="sr-only" role="status">
+          {showIp ? `${label}, ${status.ip}` : label}
+        </span>
 
         <div className="header-actions">
           {/* Hidden while the app is dark-only — see THEME_TOGGLE_ENABLED. */}
