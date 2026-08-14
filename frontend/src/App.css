@@ -1,0 +1,38 @@
+.wrap {
+  max-width: 1360px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 0 var(--pad);
+}
+
+.scope-section {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+main.wrap {
+  padding-top: 20px;
+  padding-bottom: 40px;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 760px) {
+  :root {
+    --pad: 32px;
+  }
+  .scope-section {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 14px;
+    align-items: stretch;
+  }
+}
+
+@media (min-width: 1080px) {
+  :root {
+    --pad: 44px;
+  }
+}

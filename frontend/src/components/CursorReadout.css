@@ -1,0 +1,37 @@
+.cursor-readout {
+  margin-top: 14px;
+}
+.cr-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+.cr-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cr-legend .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.cr-legend .dot.t {
+  background: #e2c53f;
+  box-shadow: 0 0 6px rgba(226, 197, 63, 0.6);
+}
+.cr-legend .dot.v {
+  background: #c77dff;
+  box-shadow: 0 0 6px rgba(199, 125, 255, 0.6);
+}
+.cr-bar,
+.cr-bar.measure-bar {
+  margin-top: 0;
+  grid-template-columns: repeat(3, 1fr) !important;
+}

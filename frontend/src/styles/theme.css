@@ -1,0 +1,415 @@
+:root {
+  /* Instrument case, sampled from bench-gear enamel rather than pure black */
+  --case: #20242a;
+  --case-hi: #2a3037;
+  --panel: #262b32;
+  --bezel: #12151a;
+  --recess: #191d22;
+  --hair: rgba(232, 226, 214, 0.1);
+  --hair-2: rgba(232, 226, 214, 0.18);
+
+  /* Silkscreen ink */
+  --ink: #e8e2d6;
+  --ink-2: #a8aeb6;
+  --ink-3: #767d86;
+
+  /* The only light source on the whole page: the phosphor */
+  --trace: #63e6d2;
+  --trace-2: #39c9f0;
+  --glow: rgba(99, 230, 210, 0.55);
+
+  /* Second-channel phosphor, for multi-trace overlays */
+  --trace-b: #e2603f;
+  --glow-b: rgba(226, 96, 63, 0.5);
+  --trace-c: #d6a24c;
+  --glow-c: rgba(214, 162, 76, 0.5);
+  --trace-d: #a8a4e6;
+  --glow-d: rgba(168, 164, 230, 0.5);
+
+  /* Brass knob markings */
+  --brass: #d6a24c;
+  --hot: #e2603f;
+  --good: #63e6d2;
+
+  /* Scope screen. Kept as variables so the canvas can read them with
+     getComputedStyle instead of hardcoding colours that ignore the theme. */
+  --scope-bg: #0b0e11;
+  --scope-grid: rgba(99, 230, 210, 0.1);
+  --scope-axis: rgba(99, 230, 210, 0.22);
+  --scope-label: rgba(168, 174, 182, 0.55);
+  --scope-trig: rgba(232, 226, 214, 0.35);
+  --ch1: #63e6d2;
+  --ch2: #e2603f;
+  --ch3: #d6a24c;
+  --ch4: #a8a4e6;
+  --ch1-glow: rgba(99, 230, 210, 0.16);
+  --ch2-glow: rgba(226, 96, 63, 0.16);
+  --ch3-glow: rgba(214, 162, 76, 0.16);
+  --ch4-glow: rgba(168, 164, 230, 0.16);
+  --cursor-t: #e2c53f;
+  --cursor-v: #c77dff;
+
+  /* Text drawn on top of a --trace / --brass / --hot filled button. The
+     accents are bright in dark mode and deep in light mode, so this has to
+     flip with the theme or the label loses contrast. */
+  --on-accent: #0b0e11;
+  /* Faint horizontal scanlines over the case texture. */
+  --scanline: rgba(0, 0, 0, 0.14);
+  /* Bezel drop shadow. A dark-theme-strength shadow looks like a smudge
+     on a light background, so it lightens with the theme. */
+  --scope-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  --panel-inset: rgba(255, 255, 255, 0.05);
+
+  --r: 3px;
+  --pad: 20px;
+}
+
+/* Light theme — a bench instrument under lab lighting rather than a
+   inverted dark UI. The scope screen goes light too, the way a scope's
+   print/screenshot mode does, so traces stay readable on paper-like
+   backgrounds. */
+:root[data-theme="light"] {
+  --case: #e6e4de;
+  --case-hi: #f0eee9;
+  --panel: #f5f3ef;
+  --bezel: #b9b6ae;
+  --recess: #dcd9d2;
+  --hair: rgba(28, 32, 37, 0.12);
+  --hair-2: rgba(28, 32, 37, 0.22);
+
+  --ink: #1b1f24;
+  --ink-2: #454c54;
+  --ink-3: #6e757e;
+
+  --trace: #0d8c7a;
+  --trace-2: #1177a8;
+  --glow: rgba(13, 140, 122, 0.35);
+
+  --trace-b: #c2452a;
+  --glow-b: rgba(194, 69, 42, 0.35);
+  --trace-c: #9a6a12;
+  --glow-c: rgba(154, 106, 18, 0.35);
+  --trace-d: #5b56b8;
+  --glow-d: rgba(91, 86, 184, 0.35);
+
+  --brass: #9a6a12;
+  --hot: #c2452a;
+  --good: #0d8c7a;
+
+  --scope-bg: #f7f7f3;
+  --scope-grid: rgba(13, 140, 122, 0.16);
+  --scope-axis: rgba(13, 140, 122, 0.38);
+  --scope-label: rgba(69, 76, 84, 0.75);
+  --scope-trig: rgba(27, 31, 36, 0.4);
+  --ch1: #0d8c7a;
+  --ch2: #c2452a;
+  --ch3: #9a6a12;
+  --ch4: #5b56b8;
+  --ch1-glow: rgba(13, 140, 122, 0.14);
+  --ch2-glow: rgba(194, 69, 42, 0.14);
+  --ch3-glow: rgba(154, 106, 18, 0.14);
+  --ch4-glow: rgba(91, 86, 184, 0.14);
+  --cursor-t: #a8791a;
+  --cursor-v: #7b3fb8;
+
+  --on-accent: #ffffff;
+  --scanline: rgba(28, 32, 37, 0.045);
+  --scope-shadow: 0 3px 10px rgba(28, 32, 37, 0.1);
+  --panel-inset: rgba(255, 255, 255, 0.6);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--case);
+  background-image: radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--trace) 6%, transparent), transparent 60%),
+    repeating-linear-gradient(0deg, var(--scanline) 0 1px, transparent 1px 4px);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.eyebrow {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: "Chakra Petch", sans-serif;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+h4 {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+p {
+  color: var(--ink-2);
+}
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.88em;
+  color: var(--trace);
+  background: color-mix(in srgb, var(--trace) 12%, transparent);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+input,
+select {
+  font: inherit;
+}
+
+/* Visible to screen readers only — keeps status text available to assistive
+   tech after it was removed from the visual header. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--trace);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  padding: 16px;
+  box-shadow: inset 0 1px 0 var(--panel-inset);
+}
+.card > h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.card > h3::before {
+  content: "";
+  width: 3px;
+  height: 15px;
+  background: var(--brass);
+  border-radius: 2px;
+  flex: none;
+}
+
+/* Shared list styles used by Guide, Setup, Wiring and Device setup. The
+   global `* { padding: 0 }` reset strips default list indentation, so these
+   supply their own markers. */
+ul.plain {
+  list-style: none;
+}
+ul.plain li {
+  position: relative;
+  padding-left: 17px;
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+ul.plain li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 6px;
+  height: 1px;
+  background: var(--brass);
+}
+
+ol.steps {
+  list-style: none;
+  counter-reset: s;
+}
+ol.steps li {
+  counter-increment: s;
+  position: relative;
+  padding-left: 30px;
+  margin-bottom: 11px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+ol.steps li::before {
+  content: counter(s, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  color: var(--brass);
+  letter-spacing: 0.06em;
+}
+
+.note {
+  border-left: 2px solid var(--trace);
+  background: color-mix(in srgb, var(--trace) 9%, transparent);
+  padding: 12px 14px;
+  border-radius: 0 var(--r) var(--r) 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.note.warn {
+  border-color: var(--hot);
+  background: color-mix(in srgb, var(--hot) 10%, transparent);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--brass) var(--fill, 50%), var(--recess) var(--fill, 50%));
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: radial-gradient(circle at 34% 30%, #454c55, #1b1f24 72%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(circle at 34% 30%, #454c55, #1b1f24 72%);
+}
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--trace);
+  outline-offset: 2px;
+}
+
+select {
+  background: var(--recess);
+  border: 1px solid var(--hair-2);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 7px 9px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--hair-2);
+  font-weight: 500;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+td {
+  padding: 8px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-2);
+  font-family: "IBM Plex Mono", monospace;
+}
+
+/* Scrollbars: a recessed track with an inset thumb, so they read as part of
+   the instrument panel rather than as default browser chrome. The border on
+   the thumb is what creates the inset gap — it's painted in the track colour
+   via background-clip. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-2) transparent;
+}
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-track {
+  background: var(--recess);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--hair-2);
+  border-radius: 8px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  transition: background-color 0.16s;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-3);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--trace);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

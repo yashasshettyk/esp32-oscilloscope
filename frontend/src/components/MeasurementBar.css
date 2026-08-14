@@ -1,0 +1,39 @@
+.measure-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--hair);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-top: 14px;
+}
+.measure-cell {
+  background: var(--panel);
+  padding: 10px 8px;
+  text-align: center;
+}
+.measure-cell .k {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+}
+.measure-cell .v {
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 3px;
+}
+
+@media (min-width: 560px) {
+  .measure-bar {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+@media (min-width: 900px) {
+  .measure-bar {
+    grid-template-columns: repeat(9, 1fr);
+  }
+}

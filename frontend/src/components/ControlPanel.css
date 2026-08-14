@@ -1,0 +1,222 @@
+.controls {
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  padding: 14px 15px;
+  box-shadow: inset 0 1px 0 var(--panel-inset);
+}
+
+@media (min-width: 760px) {
+  .controls {
+    height: 480px;
+    overflow-y: auto;
+  }
+}
+
+.ch-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.ch-tab {
+  flex: 1;
+  background: var(--recess);
+  border: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  padding: 7px 0;
+  border-radius: 2px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: 0.16s;
+}
+.ch-tab .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.ch-tab.enabled .dot {
+  background: var(--ch-color);
+  box-shadow: 0 0 6px var(--ch-color);
+}
+.ch-tab.on {
+  color: var(--ink);
+  border-color: var(--ch-color);
+  background: color-mix(in srgb, var(--ch-color) 10%, transparent);
+}
+
+.ctl {
+  margin-top: 13px;
+}
+.ctl:first-of-type {
+  margin-top: 0;
+}
+.ctl.divider {
+  height: 1px;
+  background: var(--hair-2);
+  margin-top: 16px;
+}
+.ctl-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+}
+.ctl-top label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+.ctl-top output {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  color: var(--brass);
+}
+
+.row-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.row-label input {
+  accent-color: var(--brass);
+  width: 15px;
+  height: 15px;
+}
+
+.seg {
+  display: flex;
+  gap: 6px;
+}
+.seg button {
+  flex: 1;
+  background: var(--recess);
+  border: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 8px 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.seg button.on {
+  color: var(--trace);
+  border-color: color-mix(in srgb, var(--trace) 45%, transparent);
+  background: color-mix(in srgb, var(--trace) 12%, transparent);
+}
+
+.wavepick {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.wavepick button {
+  flex: 1;
+  background: var(--recess);
+  border: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 8px 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.wavepick button[aria-pressed="true"] {
+  color: var(--trace);
+  border-color: color-mix(in srgb, var(--trace) 45%, transparent);
+  background: color-mix(in srgb, var(--trace) 12%, transparent);
+}
+
+.siggen h4 {
+  margin-bottom: 10px;
+}
+.siggen {
+  padding-top: 4px;
+}
+
+.record-row {
+  display: flex;
+  justify-content: center;
+}
+.record-btn {
+  width: 100%;
+  background: var(--hot);
+  color: var(--on-accent);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 12px 0;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.record-btn:hover {
+  filter: brightness(1.1);
+}
+.record-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.record-btn.stop {
+  background: var(--trace);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+select {
+  width: 100%;
+}
+
+.name-input {
+  width: 100%;
+  background: var(--recess);
+  border: 1px solid var(--hair-2);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 9px 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
+.name-input:focus-visible {
+  border-color: var(--trace);
+}
+.name-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spc-hint {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  margin: 6px 0 2px;
+  color: var(--ink-3);
+}
+.spc-hint.spc-good { color: var(--trace); }
+.spc-hint.spc-warn { color: var(--brass); }
+.spc-hint.spc-bad { color: var(--hot); }

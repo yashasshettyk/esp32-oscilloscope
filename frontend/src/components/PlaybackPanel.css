@@ -1,0 +1,95 @@
+.playback-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.pb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass);
+  border: 1px solid rgba(214, 162, 76, 0.4);
+  background: rgba(214, 162, 76, 0.08);
+  padding: 4px 9px;
+  border-radius: 2px;
+  margin-bottom: 10px;
+}
+.pb-badge .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+
+.pb-name {
+  margin-bottom: 14px;
+  word-break: break-word;
+}
+
+.pb-seek {
+  display: block;
+  width: 100%;
+}
+.pb-time {
+  display: flex;
+  justify-content: space-between;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  color: var(--ink-3);
+  margin-top: 6px;
+}
+
+.pb-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.pb-buttons button {
+  flex: 1;
+  background: var(--recess);
+  border: 1px solid var(--hair-2);
+  color: var(--ink-2);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.pb-buttons button:hover {
+  border-color: var(--trace);
+  color: var(--trace);
+}
+.pb-buttons .pb-play {
+  background: var(--trace);
+  border-color: var(--trace);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.pb-buttons .pb-play:hover {
+  filter: brightness(1.1);
+  color: var(--on-accent);
+}
+
+.pb-meta {
+  margin-top: 18px;
+}
+
+.record-btn.pb-exit {
+  margin-top: auto;
+  background: none;
+  border: 1px solid var(--hair-2);
+  color: var(--ink-2);
+  animation: none;
+}
+.record-btn.pb-exit:hover {
+  border-color: var(--hot);
+  color: var(--hot);
+}

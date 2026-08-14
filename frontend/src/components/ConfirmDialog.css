@@ -1,0 +1,83 @@
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(11, 14, 17, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: confirm-fade 0.15s ease both;
+}
+@keyframes confirm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.confirm-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--panel);
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r);
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: confirm-pop 0.16s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes confirm-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.confirm-card h3 {
+  margin-bottom: 8px;
+}
+.confirm-card p {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+.confirm-actions button {
+  flex: 1;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.confirm-cancel {
+  background: none;
+  border: 1px solid var(--hair-2);
+  color: var(--ink-2);
+}
+.confirm-cancel:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
+.confirm-ok {
+  background: var(--trace);
+  border: 1px solid var(--trace);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.confirm-ok:hover {
+  filter: brightness(1.1);
+}
+.confirm-danger {
+  background: var(--hot);
+  border: 1px solid var(--hot);
+  color: #12151a;
+  font-weight: 600;
+}
+.confirm-danger:hover {
+  filter: brightness(1.1);
+}

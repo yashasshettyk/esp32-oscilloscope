@@ -1,0 +1,159 @@
+.data-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.dt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.dt-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.dt-meta button {
+  background: none;
+  border: 1px solid var(--hair-2);
+  color: var(--ink-2);
+  cursor: pointer;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 11px;
+  border-radius: 2px;
+  transition: 0.16s;
+}
+.dt-meta button:hover:not(:disabled) {
+  border-color: var(--trace);
+  color: var(--trace);
+}
+.dt-meta button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.dt-empty {
+  font-size: 13px;
+  color: var(--ink-3);
+  padding: 20px 0;
+  text-align: center;
+}
+.dt-scroll {
+  position: relative;
+  overflow: auto;
+  max-height: 460px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+}
+
+/* Header and every row share the same --dt-cols count (set in JS) so
+   columns can never drift out of alignment the way two independently-sized
+   <table>s would. The actual pixel widths live here, with a tighter set
+   for narrow screens, so the table fits a phone without horizontal scroll
+   instead of just relying on .dt-scroll's overflow as a fallback. */
+.dt-grid-head,
+.dt-row {
+  grid-template-columns: 34px 78px repeat(var(--dt-cols, 2), minmax(58px, 1fr));
+}
+@media (min-width: 480px) {
+  .dt-grid-head,
+  .dt-row {
+    grid-template-columns: 44px 96px repeat(var(--dt-cols, 2), minmax(72px, 1fr));
+  }
+}
+@media (min-width: 760px) {
+  .dt-grid-head,
+  .dt-row {
+    grid-template-columns: 64px 112px repeat(var(--dt-cols, 2), minmax(88px, 1fr));
+  }
+}
+
+.dt-grid-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-auto-rows: min-content;
+  background: var(--panel);
+  border-bottom: 1px solid var(--hair-2);
+}
+.dt-body {
+  position: relative;
+  min-width: 0;
+}
+.dt-row {
+  display: grid;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  border-bottom: 1px solid var(--hair);
+}
+.dt-row:hover {
+  background: color-mix(in srgb, var(--trace) 8%, transparent);
+}
+
+.dt-cell {
+  padding: 6px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+}
+/* Numeric columns right-align with fixed-width digits so decimal points
+   line up down the column — otherwise the readings look ragged. */
+.dt-cell.dt-num {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+.dt-cell.dt-volts {
+  color: var(--ink);
+}
+.dt-row.dt-alt {
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+}
+/* Re-asserted after .dt-alt, which has equal specificity and would
+   otherwise cancel the hover highlight on every other row. */
+.dt-row:hover,
+.dt-row.dt-alt:hover {
+  background: color-mix(in srgb, var(--trace) 13%, transparent);
+}
+@media (min-width: 480px) {
+  .dt-cell {
+    padding: 8px;
+    font-size: 12.5px;
+  }
+}
+.dt-cell.dt-idx {
+  color: var(--ink-3);
+}
+.dt-cell.dt-th {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.dt-cell.dt-group {
+  justify-content: center;
+  color: var(--trace);
+  border-bottom: 1px solid var(--hair);
+}
+.dt-cell.dt-sub {
+  padding-top: 0;
+}

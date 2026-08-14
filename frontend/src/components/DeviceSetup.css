@@ -1,0 +1,66 @@
+/* Fills the width as a grid rather than one very wide column — see the
+   same reasoning in Guide.css. */
+.device-setup {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-content: start;
+}
+
+@media (min-width: 820px) {
+  .device-setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ds-row {
+  display: flex;
+  gap: 8px;
+}
+.ds-row .name-input {
+  flex: 1;
+}
+
+.ds-btn {
+  flex: none;
+  background: var(--recess);
+  border: 1px solid var(--hair-2);
+  color: var(--ink-2);
+  cursor: pointer;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0 14px;
+  border-radius: 2px;
+  transition: 0.16s;
+}
+.ds-btn:hover:not(:disabled) {
+  border-color: var(--trace);
+  color: var(--trace);
+}
+.ds-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ds-info {
+  margin-top: 14px;
+}
+
+.device-setup .ctl {
+  margin-top: 13px;
+}
+.device-setup .ctl:first-of-type {
+  margin-top: 4px;
+}
+
+.device-setup form .record-btn {
+  margin-top: 18px;
+}
+
+.ds-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 6px;
+}

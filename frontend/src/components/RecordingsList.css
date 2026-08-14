@@ -1,0 +1,103 @@
+.recordings {
+  display: flex;
+  flex-direction: column;
+}
+.rec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.rec-count {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.rec-empty {
+  font-size: 13px;
+  color: var(--ink-3);
+  padding: 16px 0;
+}
+.rec-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+.rec-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--recess);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.rec-item:hover {
+  border-color: var(--hair-2);
+}
+.rec-item.active {
+  border-color: color-mix(in srgb, var(--trace) 45%, transparent);
+  background: color-mix(in srgb, var(--trace) 10%, transparent);
+}
+.rec-main {
+  flex: 1;
+  min-width: 140px;
+}
+.rec-name {
+  font-family: "Chakra Petch", sans-serif;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.rec-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+.rec-measures {
+  display: flex;
+  gap: 8px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: var(--trace);
+}
+.rec-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rec-actions a,
+.rec-actions button {
+  background: none;
+  border: 1px solid var(--hair-2);
+  color: var(--ink-2);
+  cursor: pointer;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 5px 9px;
+  border-radius: 2px;
+  transition: 0.16s;
+  text-decoration: none;
+}
+.rec-actions a:hover,
+.rec-actions button:hover:not(:disabled) {
+  border-color: var(--trace);
+  color: var(--trace);
+}
+.rec-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.rec-actions button:hover {
+  border-color: var(--hot);
+  color: var(--hot);
+}

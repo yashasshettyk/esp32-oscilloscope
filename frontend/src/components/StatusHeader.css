@@ -1,0 +1,199 @@
+.app-header {
+  padding: 18px var(--pad) 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #3b424b, #171a1f 70%);
+  border: 1px solid var(--hair-2);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.mark::after {
+  content: "";
+  width: 2px;
+  height: 11px;
+  background: var(--brass);
+  border-radius: 2px;
+  transform: translateY(-5px);
+}
+.brand h1 {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+.brand .sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-toggle {
+  display: flex;
+  gap: 4px;
+  background: var(--recess);
+  border: 1px solid var(--hair-2);
+  border-radius: 3px;
+  padding: 3px;
+}
+.mode-toggle button {
+  background: none;
+  border: none;
+  color: var(--ink-3);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.mode-toggle button:hover {
+  color: var(--ink);
+}
+.mode-toggle button.on {
+  background: var(--panel);
+  color: var(--trace);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--trace) 40%, transparent);
+}
+.mode-toggle button.on:nth-child(2) {
+  color: var(--hot);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hot) 45%, transparent);
+}
+
+.pwr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 5px;
+  flex-wrap: wrap;
+}
+.pwr .led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.pwr .led.on {
+  background: var(--trace);
+  box-shadow: 0 0 8px var(--glow);
+  animation: breathe 3.4s ease-in-out infinite;
+}
+.pwr .led.off {
+  background: var(--hot);
+}
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.pwr span {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+.pwr .ip,
+.pwr .rate {
+  color: var(--ink-2);
+}
+
+.icon-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: var(--recess);
+  border: 1px solid var(--hair-2);
+  border-radius: 50%;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: 0.16s;
+}
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.icon-btn:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+.icon-btn.on {
+  color: var(--brass);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
+  background: color-mix(in srgb, var(--brass) 12%, transparent);
+}
+
+/* Mobile: the header has four independent groups (brand, mode toggle,
+   status, actions) which wrapped into a ragged stack. Below 640px it
+   becomes a deliberate two-row layout instead — brand and actions on the
+   top row, mode + status beneath. */
+@media (max-width: 640px) {
+  .app-header {
+    padding: 14px var(--pad) 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "brand actions"
+      "meta  meta";
+    gap: 10px 12px;
+    align-items: center;
+  }
+  .brand {
+    grid-area: brand;
+    min-width: 0;
+  }
+  .brand h1 {
+    font-size: 15px;
+  }
+  /* .header-right is the grid item; its children stay laid out together
+     inside it. An earlier `display: contents` here promoted the action
+     buttons into the row and space-between flung them to the far edge. */
+  .header-right {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+  .pwr {
+    padding-top: 0;
+    flex: none;
+  }
+  .header-actions {
+    margin-left: auto;
+  }
+  .mode-toggle {
+    flex: none;
+  }
+  .mode-toggle button {
+    padding: 6px 12px;
+  }
+}

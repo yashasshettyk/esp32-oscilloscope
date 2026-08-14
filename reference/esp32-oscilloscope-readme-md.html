@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ESP32 Oscilloscope — Build Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Instrument case, sampled from bench-gear enamel rather than pure black */
+  --case:#20242A;
+  --case-hi:#2A3037;
+  --panel:#262B32;
+  --bezel:#12151A;
+  --recess:#191D22;
+  --hair:rgba(232,226,214,.10);
+  --hair-2:rgba(232,226,214,.18);
+
+  /* Silkscreen ink */
+  --ink:#E8E2D6;
+  --ink-2:#A8AEB6;
+  --ink-3:#767D86;
+
+  /* The only light source on the whole page: the phosphor */
+  --trace:#63E6D2;
+  --trace-2:#39C9F0;
+  --glow:rgba(99,230,210,.55);
+
+  /* Brass knob markings */
+  --brass:#D6A24C;
+  --hot:#E2603F;
+
+  --r:3px;
+  --pad:20px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--case);
+  background-image:
+    radial-gradient(120% 60% at 50% -10%, rgba(99,230,210,.05), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 4px);
+  color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  font-size:15px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(74px + env(safe-area-inset-bottom));
+  overflow-x:hidden;
+}
+
+/* ---------- shared type ---------- */
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--ink-3);
+}
+h1,h2,h3,h4{font-family:"Chakra Petch",sans-serif;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+h2{font-size:26px;margin-bottom:6px}
+h3{font-size:18px;margin-bottom:10px;color:var(--ink)}
+h4{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-bottom:10px;font-weight:600}
+p{color:var(--ink-2)}
+p+p{margin-top:10px}
+strong{color:var(--ink);font-weight:600}
+code{font-family:"IBM Plex Mono",monospace;font-size:.88em;color:var(--trace);background:rgba(99,230,210,.07);padding:1px 5px;border-radius:2px}
+a{color:var(--trace-2);text-decoration:none}
+
+/* ---------- masthead ---------- */
+header{
+  padding:22px var(--pad) 0;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{
+  width:32px;height:32px;flex:none;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, #3B424B, #171A1F 70%);
+  border:1px solid var(--hair-2);
+  display:grid;place-items:center;position:relative;
+}
+.mark::after{content:"";width:2px;height:11px;background:var(--brass);border-radius:2px;transform:translateY(-5px)}
+.brand h1{font-size:17px;letter-spacing:.02em}
+.brand .sub{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.2em;color:var(--ink-3);text-transform:uppercase}
+.pwr{display:flex;align-items:center;gap:7px;padding-top:5px}
+.pwr .led{width:7px;height:7px;border-radius:50%;background:var(--trace);box-shadow:0 0 8px var(--glow);animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.45}}
+.pwr span{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.18em;color:var(--ink-3)}
+
+/* ---------- THE SIGNATURE: live CRT ---------- */
+.scope{margin:18px var(--pad) 0}
+.crt{
+  position:relative;
+  background:var(--bezel);
+  border:1px solid var(--hair-2);
+  border-radius:var(--r);
+  padding:9px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 14px 34px rgba(0,0,0,.5);
+}
+.crt canvas{display:block;width:100%;height:216px;border-radius:2px;background:#0B0E11}
+.crt::after{ /* glass */
+  content:"";position:absolute;inset:9px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(168deg, rgba(255,255,255,.07), transparent 42%);
+}
+.readout{
+  position:absolute;top:18px;left:20px;right:20px;
+  display:flex;justify-content:space-between;pointer-events:none;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;
+  color:var(--trace);text-shadow:0 0 9px var(--glow);
+}
+.readout .r{text-align:right;color:var(--ink-2);text-shadow:none}
+
+/* front-panel controls under the tube */
+.controls{
+  margin-top:10px;background:var(--panel);border:1px solid var(--hair);
+  border-radius:var(--r);padding:14px 15px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+}
+.ctl+.ctl{margin-top:13px}
+.ctl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.ctl-top label{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.2em;color:var(--ink-3);text-transform:uppercase}
+.ctl-top output{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--brass)}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,var(--brass) var(--fill,50%), var(--recess) var(--fill,50%));
+  outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:22px;height:22px;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 34% 30%, #454C55, #1B1F24 72%);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 2px 6px rgba(0,0,0,.6);
+}
+input[type=range]::-moz-range-thumb{
+  width:22px;height:22px;border-radius:50%;cursor:pointer;border:1px solid rgba(255,255,255,.16);
+  background:radial-gradient(circle at 34% 30%, #454C55, #1B1F24 72%);
+}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--trace);outline-offset:2px}
+.wavepick{display:flex;gap:6px;margin-top:14px}
+.wavepick button{
+  flex:1;background:var(--recess);border:1px solid var(--hair);color:var(--ink-3);
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  padding:9px 0;border-radius:2px;cursor:pointer;transition:.16s;
+}
+.wavepick button[aria-pressed=true]{color:var(--trace);border-color:rgba(99,230,210,.4);background:rgba(99,230,210,.07);box-shadow:0 0 12px rgba(99,230,210,.12) inset}
+
+/* ---------- thesis line ---------- */
+.thesis{padding:26px var(--pad) 4px}
+.thesis h2{font-size:clamp(27px,7.6vw,38px);letter-spacing:-.02em;margin:9px 0 12px}
+.thesis h2 em{font-style:normal;color:var(--trace);text-shadow:0 0 22px rgba(99,230,210,.28)}
+.thesis p{max-width:60ch}
+
+/* price strip */
+.strip{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--hair);
+  border:1px solid var(--hair);border-radius:var(--r);margin:20px var(--pad) 0;overflow:hidden;
+}
+.strip div{background:var(--panel);padding:14px 12px;text-align:center}
+.strip .v{font-family:"Chakra Petch",sans-serif;font-size:21px;font-weight:600;color:var(--ink)}
+.strip .v small{font-size:12px;color:var(--ink-3);font-weight:400}
+.strip .k{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin-top:3px}
+
+/* ---------- tabs as panel buttons ---------- */
+nav{
+  position:sticky;top:0;z-index:40;margin-top:26px;
+  background:rgba(32,36,42,.93);backdrop-filter:blur(14px);
+  border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);
+}
+.tabs{display:flex;gap:0;overflow-x:auto;padding:0 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{
+  flex:none;background:none;border:none;cursor:pointer;
+  padding:14px 13px;color:var(--ink-3);
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  display:flex;align-items:center;gap:7px;border-bottom:2px solid transparent;transition:.18s;
+}
+.tabs button .dot{width:5px;height:5px;border-radius:50%;background:var(--ink-3);transition:.18s}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--trace)}
+.tabs button[aria-selected=true] .dot{background:var(--trace);box-shadow:0 0 7px var(--glow)}
+
+/* ---------- panels ---------- */
+main{padding:0 var(--pad)}
+.view{display:none;padding:26px 0 40px;animation:in .3s ease both}
+.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.view>.eyebrow{display:block;margin-bottom:6px}
+.view>h2{margin-bottom:20px}
+
+.card{
+  background:var(--panel);border:1px solid var(--hair);border-radius:var(--r);
+  padding:18px;margin-bottom:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.card>h3{display:flex;align-items:center;gap:9px}
+.card>h3::before{content:"";width:3px;height:15px;background:var(--brass);border-radius:2px;flex:none}
+
+.note{border-left:2px solid var(--trace);background:rgba(99,230,210,.05);padding:13px 15px;border-radius:0 var(--r) var(--r) 0;margin:14px 0}
+.note.warn{border-color:var(--hot);background:rgba(226,96,63,.06)}
+.note p{color:var(--ink-2);font-size:14px}
+
+ul.plain{list-style:none}
+ul.plain li{position:relative;padding-left:17px;margin-bottom:8px;color:var(--ink-2);font-size:14.5px}
+ul.plain li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:1px;background:var(--brass)}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding-left:30px;margin-bottom:11px;color:var(--ink-2);font-size:14.5px}
+ol.steps li::before{
+  content:counter(s,decimal-leading-zero);position:absolute;left:0;top:1px;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--brass);letter-spacing:.06em;
+}
+
+/* spec rows */
+.spec{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.spec:last-child{border-bottom:none}
+.spec dt{font-size:14px;color:var(--ink-2)}
+.spec dd{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink);text-align:right;flex:none}
+.spec dd.good{color:var(--trace)}
+
+/* BOM */
+.part{
+  display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;
+  padding:15px 0;border-bottom:1px solid var(--hair);
+}
+.part:last-of-type{border-bottom:none}
+.part .nm{font-family:"Chakra Petch",sans-serif;font-weight:600;font-size:15px}
+.part .ds{grid-column:1;font-size:13px;color:var(--ink-3);line-height:1.45}
+.part .pr{grid-row:1;grid-column:2;font-family:"IBM Plex Mono",monospace;font-size:15px;color:var(--brass);text-align:right}
+.part .buy{
+  grid-row:2;grid-column:2;justify-self:end;
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid var(--hair-2);color:var(--ink-2);padding:5px 10px;border-radius:2px;transition:.16s;white-space:nowrap;
+}
+.part .buy:hover,.part .buy:focus-visible{border-color:var(--brass);color:var(--brass)}
+.total{
+  display:flex;justify-content:space-between;align-items:baseline;
+  margin-top:16px;padding-top:15px;border-top:1px solid var(--hair-2);
+}
+.total .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)}
+.total .v{font-family:"Chakra Petch",sans-serif;font-size:29px;font-weight:700;color:var(--trace);text-shadow:0 0 18px rgba(99,230,210,.25)}
+
+/* diagrams */
+figure{margin:16px 0}
+figure svg{width:100%;height:auto;display:block;background:var(--recess);border:1px solid var(--hair);border-radius:var(--r);padding:12px}
+figcaption{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-top:8px;text-align:center}
+
+/* pin table */
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+th{
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-3);text-align:left;padding:9px 8px;border-bottom:1px solid var(--hair-2);font-weight:500;
+}
+td{padding:10px 8px;border-bottom:1px solid var(--hair);color:var(--ink-2)}
+td:first-child{font-family:"IBM Plex Mono",monospace;color:var(--trace);font-size:12.5px;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+
+/* code */
+.codewrap{position:relative;margin:14px 0}
+.codewrap .bar{
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--recess);border:1px solid var(--hair);border-bottom:none;
+  border-radius:var(--r) var(--r) 0 0;padding:8px 12px;
+}
+.codewrap .bar span{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.codewrap .bar button{
+  background:none;border:1px solid var(--hair-2);color:var(--ink-2);cursor:pointer;
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  padding:4px 9px;border-radius:2px;transition:.16s;
+}
+.codewrap .bar button:hover{border-color:var(--trace);color:var(--trace)}
+pre{
+  background:#0E1114;border:1px solid var(--hair);border-radius:0 0 var(--r) var(--r);
+  padding:14px;overflow-x:auto;
+}
+pre code{
+  background:none;padding:0;color:#C9D1D9;font-size:11.5px;line-height:1.62;
+  font-family:"IBM Plex Mono",monospace;white-space:pre;
+}
+.k1{color:#FF7B72}.k2{color:#79C0FF}.k3{color:#D2A8FF}.k4{color:#A5D6FF}.cm{color:#6E7681;font-style:italic}
+
+/* timeline */
+.wk{position:relative;padding-left:44px;padding-bottom:24px}
+.wk:last-child{padding-bottom:0}
+.wk::before{
+  content:"";position:absolute;left:11px;top:5px;bottom:-5px;width:1px;background:var(--hair-2);
+}
+.wk:last-child::before{display:none}
+.wk::after{
+  content:"";position:absolute;left:7px;top:5px;width:9px;height:9px;border-radius:50%;
+  background:var(--case);border:1px solid var(--brass);
+}
+.wk .no{
+  position:absolute;left:0;top:24px;font-family:"IBM Plex Mono",monospace;font-size:9px;
+  letter-spacing:.1em;color:var(--ink-3);writing-mode:vertical-rl;
+}
+.wk h4{margin-bottom:6px;color:var(--ink);letter-spacing:.02em;text-transform:none;font-size:15px}
+.wk p{font-size:14px}
+.wk ul.plain{margin-top:8px}
+
+/* app mock */
+.mock{display:flex;justify-content:center;margin:8px 0 4px}
+.mock svg{max-width:270px;background:none;border:none;padding:0}
+
+/* bottom bar */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:rgba(24,28,33,.95);backdrop-filter:blur(14px);
+  border-top:1px solid var(--hair-2);
+  padding:11px var(--pad) calc(11px + env(safe-area-inset-bottom));
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+}
+.dock .l{display:flex;flex-direction:column}
+.dock .l b{font-family:"Chakra Petch",sans-serif;font-size:18px;color:var(--trace);font-weight:700}
+.dock .l span{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.dock a{
+  background:var(--brass);color:#1A1D21;font-family:"IBM Plex Mono",monospace;
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;
+  padding:12px 18px;border-radius:2px;transition:.16s;
+}
+.dock a:hover{filter:brightness(1.1)}
+
+footer{padding:0 var(--pad) 30px;text-align:center}
+footer p{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;color:var(--ink-3);line-height:2}
+
+:focus-visible{outline:2px solid var(--trace);outline-offset:3px;border-radius:2px}
+
+@media (min-width:760px){
+  :root{--pad:44px}
+  body{font-size:16px}
+  .wrap{max-width:1000px;margin:0 auto}
+  .crt canvas{height:300px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .cols .card{margin-bottom:0}
+  .scope{display:grid;grid-template-columns:1.9fr 1fr;gap:14px;align-items:start}
+  .controls{margin-top:0;height:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;transition-duration:.001ms!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <div class="mark" aria-hidden="true"></div>
+    <div>
+      <h1>ESP32 Oscilloscope</h1>
+      <div class="sub">Build manual · Rev 1.0</div>
+    </div>
+  </div>
+  <div class="pwr"><i class="led" aria-hidden="true"></i><span>Live</span></div>
+</header>
+
+<!-- ============ SIGNATURE: working CRT ============ -->
+<div class="scope">
+  <div class="crt">
+    <canvas id="tube" width="760" height="432" aria-label="Simulated oscilloscope trace"></canvas>
+    <div class="readout">
+      <div id="ro-l">CH1 · 1.00 V/div</div>
+      <div class="r" id="ro-r">2.00 ms/div</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="ctl">
+      <div class="ctl-top"><label for="gain">Volts / div</label><output id="gain-v">1.00 V</output></div>
+      <input id="gain" type="range" min="0" max="4" step="1" value="2">
+    </div>
+    <div class="ctl">
+      <div class="ctl-top"><label for="time">Time / div</label><output id="time-v">2.00 ms</output></div>
+      <input id="time" type="range" min="0" max="4" step="1" value="2">
+    </div>
+    <div class="ctl">
+      <div class="ctl-top"><label for="noise">Input noise</label><output id="noise-v">Clean</output></div>
+      <input id="noise" type="range" min="0" max="100" step="1" value="12">
+    </div>
+    <div class="wavepick" role="group" aria-label="Test waveform">
+      <button data-w="sine" aria-pressed="true">Sine</button>
+      <button data-w="square" aria-pressed="false">Square</button>
+      <button data-w="tri" aria-pressed="false">Tri</button>
+      <button data-w="pwm" aria-pressed="false">PWM</button>
+    </div>
+  </div>
+</div>
+
+<div class="thesis">
+  <span class="eyebrow">Project brief</span>
+  <h2>A real bench scope for <em>₹1,390</em> — the screen you already own.</h2>
+  <p>An ESP32 samples your signal through a 16-bit ADC, measures it, and serves the waveform over WiFi. Your phone draws the trace. Dropping the LCD is what takes this from ₹15,000 to under two thousand, and it buys you a better display than any hobby scope ships with.</p>
+</div>
+
+<div class="strip">
+  <div><div class="v">16<small>-bit</small></div><div class="k">Resolution</div></div>
+  <div><div class="v">800<small> SPS</small></div><div class="k">Sample rate</div></div>
+  <div><div class="v">±6.14<small> V</small></div><div class="k">Input range</div></div>
+</div>
+
+<nav>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true"  data-v="how"><i class="dot"></i>How it works</button>
+    <button role="tab" aria-selected="false" data-v="specs"><i class="dot"></i>Specs</button>
+    <button role="tab" aria-selected="false" data-v="parts"><i class="dot"></i>Parts</button>
+    <button role="tab" aria-selected="false" data-v="circuit"><i class="dot"></i>Circuit</button>
+    <button role="tab" aria-selected="false" data-v="code"><i class="dot"></i>Firmware</button>
+    <button role="tab" aria-selected="false" data-v="app"><i class="dot"></i>Phone app</button>
+    <button role="tab" aria-selected="false" data-v="plan"><i class="dot"></i>8-week plan</button>
+    <button role="tab" aria-selected="false" data-v="cal"><i class="dot"></i>Calibration</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ================= HOW ================= -->
+<section class="view on" id="how" role="tabpanel">
+  <span class="eyebrow">01 · Signal path</span>
+  <h2>Five stages, input to phone</h2>
+
+  <figure>
+    <svg viewBox="0 0 700 190" role="img" aria-label="Block diagram: probe, conditioning, ADC, ESP32, phone">
+      <defs>
+        <marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="#767D86"/>
+        </marker>
+        <marker id="arT" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="#63E6D2"/>
+        </marker>
+      </defs>
+      <g font-family="IBM Plex Mono, monospace" font-size="9" fill="#767D86" letter-spacing="1.2">
+        <text x="12" y="24">STAGE 01</text><text x="152" y="24">STAGE 02</text>
+        <text x="292" y="24">STAGE 03</text><text x="432" y="24">STAGE 04</text>
+        <text x="572" y="24">STAGE 05</text>
+      </g>
+      <g stroke="#3A424B" fill="#262B32">
+        <rect x="12"  y="36" width="112" height="66" rx="3"/>
+        <rect x="152" y="36" width="112" height="66" rx="3"/>
+        <rect x="292" y="36" width="112" height="66" rx="3"/>
+        <rect x="432" y="36" width="112" height="66" rx="3"/>
+      </g>
+      <rect x="572" y="36" width="112" height="66" rx="3" stroke="#63E6D2" fill="rgba(99,230,210,.07)"/>
+      <g font-family="Chakra Petch, sans-serif" font-size="13" fill="#E8E2D6" font-weight="600" text-anchor="middle">
+        <text x="68"  y="66">Probe</text>
+        <text x="208" y="66">Conditioning</text>
+        <text x="348" y="66">ADS1115</text>
+        <text x="488" y="66">ESP32</text>
+        <text x="628" y="66">Phone</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#767D86" text-anchor="middle">
+        <text x="68"  y="84">BNC · ±10 V</text>
+        <text x="208" y="84">÷2 · buffer · LPF</text>
+        <text x="348" y="84">16-bit · I²C</text>
+        <text x="488" y="84">800 SPS · WiFi</text>
+        <text x="628" y="84" fill="#63E6D2">Draws the trace</text>
+      </g>
+      <g stroke="#767D86" stroke-width="1.3" marker-end="url(#ar)" fill="none">
+        <path d="M124 69 L150 69"/><path d="M264 69 L290 69"/><path d="M404 69 L430 69"/>
+      </g>
+      <path d="M544 69 L570 69" stroke="#63E6D2" stroke-width="1.3" marker-end="url(#arT)" fill="none"/>
+      <g stroke="#63E6D2" fill="none" opacity=".75" stroke-width="1.1">
+        <path d="M552 52 q6 -7 12 0"/><path d="M547 46 q11 -13 22 0"/>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="8" fill="#5B6views" ></g>
+      <g font-family="IBM Plex Mono, monospace" font-size="8" fill="#63E6D2" text-anchor="middle">
+        <text x="558" y="38">WiFi</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="8" fill="#767D86">
+        <text x="12" y="130">Raw analog</text>
+        <text x="152" y="130">Scaled to 0–3.3 V</text>
+        <text x="292" y="130">Digital counts</text>
+        <text x="432" y="130">JSON over HTTP</text>
+        <text x="572" y="130">Waveform + math</text>
+      </g>
+      <line x1="12" y1="140" x2="684" y2="140" stroke="#2A3037"/>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="#A8AEB6">
+        <text x="12" y="162">The ESP32 never draws pixels. It samples, buffers 1000 points, computes frequency and voltage,</text>
+        <text x="12" y="177">and hands the array to whatever asks for it. The phone is a client, not a peripheral.</text>
+      </g>
+    </svg>
+    <figcaption>Fig. 1 — End-to-end signal path</figcaption>
+  </figure>
+
+  <div class="cols">
+    <div class="card">
+      <h3>Why ESP32</h3>
+      <ul class="plain">
+        <li>Dual-core 240 MHz — sampling on one core, WiFi on the other, so the timer never jitters.</li>
+        <li>WiFi and Bluetooth on-die. No extra radio module, no extra ₹300.</li>
+        <li>Hardware timers give you a genuine fixed sample interval, which an <code>Arduino delay()</code> loop never will.</li>
+        <li>Costs ₹400.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Why the phone is the display</h3>
+      <ul class="plain">
+        <li>A 7-inch LCD costs more than every other part combined.</li>
+        <li>Your phone renders at 60 fps with pinch-zoom, cursors and multi-touch already solved.</li>
+        <li>Export straight to CSV, mail it, open it in Excel — no SD card shuffle.</li>
+        <li>Walk to the far end of the lab. The trace follows you.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><strong>Honest limits.</strong> 800 samples/second means a usable bandwidth of roughly 300 Hz before aliasing bites. That covers audio-band work, PWM duty cycles, sensor outputs, power-supply ripple and 50 Hz mains. It does not cover an SPI bus or an RF carrier. Read the Specs tab before you commit.</p>
+  </div>
+</section>
+
+<!-- ================= SPECS ================= -->
+<section class="view" id="specs" role="tabpanel">
+  <span class="eyebrow">02 · Performance</span>
+  <h2>What you actually get</h2>
+
+  <div class="card">
+    <h3>Acquisition</h3>
+    <dl>
+      <div class="spec"><dt>Vertical resolution</dt><dd class="good">16-bit (65,536 steps)</dd></div>
+      <div class="spec"><dt>Sample rate</dt><dd>800 SPS sustained</dd></div>
+      <div class="spec"><dt>Usable bandwidth</dt><dd>≈ 300 Hz (Nyquist-limited)</dd></div>
+      <div class="spec"><dt>Input range</dt><dd>±6.144 V at the ADC</dd></div>
+      <div class="spec"><dt>Probe range</dt><dd>±10 V with ÷2 divider</dd></div>
+      <div class="spec"><dt>Channels</dt><dd>4 multiplexed / 1 fast</dd></div>
+      <div class="spec"><dt>Record length</dt><dd>1,000 points per frame</dd></div>
+      <div class="spec"><dt>Voltage accuracy</dt><dd>±2% after calibration</dd></div>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h3>Controls</h3>
+    <dl>
+      <div class="spec"><dt>Gain</dt><dd>×1 · ×10 · ×100</dd></div>
+      <div class="spec"><dt>Coupling</dt><dd>AC / DC (jumper)</dd></div>
+      <div class="spec"><dt>Timebase</dt><dd>1 ms – 1 s per div</dd></div>
+      <div class="spec"><dt>Trigger</dt><dd>Auto · rising · falling</dd></div>
+      <div class="spec"><dt>Trigger level</dt><dd>Software, full range</dd></div>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h3>Automatic measurements</h3>
+    <p>Computed on the ESP32 every frame and served at <code>/measurements</code>.</p>
+    <ul class="plain">
+      <li>Frequency and period — zero-crossing counted against the midpoint</li>
+      <li>Peak-to-peak, RMS, peak, mean</li>
+      <li>Duty cycle for square and PWM signals</li>
+      <li>Rise and fall time between 10% and 90% points</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Against a Rigol DS1052E</h3>
+    <table>
+      <tr><th>Parameter</th><th>This build</th><th>DS1052E</th></tr>
+      <tr><td>Bandwidth</td><td>300 Hz</td><td>50 MHz</td></tr>
+      <tr><td>Sample rate</td><td>800 SPS</td><td>100 MSPS</td></tr>
+      <tr><td>Resolution</td><td>16-bit</td><td>8-bit</td></tr>
+      <tr><td>Channels</td><td>4</td><td>2</td></tr>
+      <tr><td>Price</td><td>₹1,390</td><td>₹32,000</td></tr>
+    </table>
+    <div class="note warn">
+      <p><strong>Read that table honestly.</strong> A Rigol is five orders of magnitude faster and you cannot buy your way around physics with an I²C ADC. What you win is resolution, price, and a device you understand line by line. For a final-year project, teaching lab, or slow-signal bench work, that trade is a good one.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PARTS ================= -->
+<section class="view" id="parts" role="tabpanel">
+  <span class="eyebrow">03 · Bill of materials</span>
+  <h2>Ten parts, all on Amazon India</h2>
+
+  <div class="card">
+    <div class="part">
+      <div class="nm">ESP32 DevKit V1</div>
+      <div class="pr">₹400</div>
+      <div class="ds">Dual-core 240 MHz, WiFi + BLE, 4 MB flash, 30-pin. The brain.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=esp32+development+board" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">ADS1115 ADC module</div>
+      <div class="pr">₹300</div>
+      <div class="ds">16-bit, 4-channel, I²C, programmable gain. This part is why the resolution beats a Rigol.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=ads1115+16+bit+adc+module" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">LM358 op-amp × 3</div>
+      <div class="pr">₹90</div>
+      <div class="ds">Dual op-amp, DIP-8. Used as a unity-gain buffer so the divider doesn't load your circuit.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=lm358+op+amp+ic" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">INA128 instrumentation amp</div>
+      <div class="pr">₹50</div>
+      <div class="ds">Low-noise gain stage for small signals. Set gain with one resistor.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=ina128+instrumentation+amplifier" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">Resistor kit, 1% metal film</div>
+      <div class="pr">₹150</div>
+      <div class="ds">1% tolerance matters here — the divider ratio sets your voltage accuracy.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=1+percent+metal+film+resistor+kit" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">Capacitor kit</div>
+      <div class="pr">₹100</div>
+      <div class="ds">Film and ceramic, 1 nF to 100 µF. For the anti-alias filter, AC coupling and supply decoupling.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=capacitor+kit+ceramic+film+assorted" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">Breadboard + jumper wires</div>
+      <div class="pr">₹150</div>
+      <div class="ds">830-point board and 120 assorted jumpers. Keep the analog leads short.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=breadboard+830+point+jumper+wires" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">BNC connectors</div>
+      <div class="pr">₹100</div>
+      <div class="ds">Panel-mount female BNC so standard scope probes plug straight in.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=bnc+female+panel+mount+connector" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">Alligator test leads</div>
+      <div class="pr">₹50</div>
+      <div class="ds">For everything that isn't a BNC. Get the silicone-jacket ones.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=alligator+clip+test+leads" target="_blank" rel="noopener">Buy</a>
+    </div>
+    <div class="part">
+      <div class="nm">Micro-USB cable + 5 V adapter</div>
+      <div class="pr">₹100</div>
+      <div class="ds">Data-capable cable, not charge-only. A power bank works too and floats the ground.</div>
+      <a class="buy" href="https://www.amazon.in/s?k=micro+usb+data+cable+5v+adapter" target="_blank" rel="noopener">Buy</a>
+    </div>
+
+    <div class="total"><span class="k">Total</span><span class="v">₹1,390</span></div>
+  </div>
+
+  <div class="note">
+    <p><strong>Optional, worth it later.</strong> A ×10 passive probe (₹600) extends your range to ±100 V and stops you frying the ADC. A 10 kΩ trimmer (₹20) makes the trigger level adjustable in hardware. Neither is needed for the first build.</p>
+  </div>
+
+  <div class="note warn">
+    <p><strong>Never probe mains.</strong> The ADS1115 input is referenced to your USB ground. Touching a 230 V line with this destroys the board, your laptop, and possibly you. Battery-powered and low-voltage circuits only.</p>
+  </div>
+</section>
+
+<!-- ================= CIRCUIT ================= -->
+<section class="view" id="circuit" role="tabpanel">
+  <span class="eyebrow">04 · Hardware</span>
+  <h2>Front end and wiring</h2>
+
+  <figure>
+    <svg viewBox="0 0 700 300" role="img" aria-label="Input conditioning schematic">
+      <g stroke="#4A525C" stroke-width="1.4" fill="none" stroke-linecap="round">
+        <!-- BNC -->
+        <circle cx="34" cy="96" r="9" fill="#262B32"/>
+        <circle cx="34" cy="96" r="3" fill="#D6A24C" stroke="none"/>
+        <path d="M43 96 H82"/>
+        <!-- coupling cap -->
+        <path d="M82 84 V108 M92 84 V108"/>
+        <path d="M92 96 H140"/>
+        <!-- R1 -->
+        <rect x="140" y="88" width="42" height="16" rx="2" fill="#262B32"/>
+        <path d="M182 96 H228"/>
+        <!-- node to R2 down -->
+        <path d="M205 96 V140"/>
+        <rect x="197" y="140" width="16" height="42" rx="2" fill="#262B32"/>
+        <path d="M205 182 V206"/>
+        <path d="M193 206 H217 M197 212 H213 M201 218 H209"/>
+        <!-- to opamp + -->
+        <path d="M228 96 H262"/>
+        <!-- opamp -->
+        <path d="M280 62 V130 L344 96 Z" fill="#262B32"/>
+        <path d="M262 96 H280"/>
+        <path d="M266 78 H280 M266 114 H280"/>
+        <!-- feedback -->
+        <path d="M344 96 H392"/>
+        <path d="M368 96 V52 H266 V114" stroke-dasharray="0"/>
+        <!-- R filter -->
+        <rect x="392" y="88" width="42" height="16" rx="2" fill="#262B32"/>
+        <path d="M434 96 H500"/>
+        <!-- C filter to gnd -->
+        <path d="M470 96 V132"/>
+        <path d="M458 132 H482 M458 142 H482"/>
+        <path d="M470 142 V172"/>
+        <path d="M458 172 H482 M462 178 H478 M466 184 H474"/>
+        <!-- to ADC -->
+        <path d="M500 96 H540"/>
+        <rect x="540" y="70" width="106" height="52" rx="3" fill="#262B32" stroke="#63E6D2"/>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="9" fill="#767D86" letter-spacing=".6">
+        <text x="14"  y="122">BNC IN</text>
+        <text x="76"  y="72">10 µF</text>
+        <text x="146" y="82">10 kΩ</text>
+        <text x="222" y="166">10 kΩ</text>
+        <text x="290" y="146">LM358</text>
+        <text x="398" y="82">10 kΩ</text>
+        <text x="490" y="140">0.1 µF</text>
+      </g>
+      <g font-family="Chakra Petch, sans-serif" font-size="12" fill="#63E6D2" font-weight="600" text-anchor="middle">
+        <text x="593" y="94">ADS1115</text>
+      </g>
+      <text x="593" y="110" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#767D86" text-anchor="middle">A0 input</text>
+      <text x="266" y="76" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A8AEB6">+</text>
+      <text x="266" y="122" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A8AEB6">−</text>
+
+      <line x1="14" y1="238" x2="686" y2="238" stroke="#2A3037"/>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="#A8AEB6">
+        <text x="14" y="258">10 µF blocks DC so you can look at ripple riding on a rail.  ·  The 10 k pair halves ±10 V into ADC range.</text>
+        <text x="14" y="275">LM358 buffers the divider so the circuit under test isn't loaded.  ·  10 k + 0.1 µF rolls off above 160 Hz —</text>
+        <text x="14" y="292">that is your anti-alias filter, and it is not optional at 800 SPS.</text>
+      </g>
+    </svg>
+    <figcaption>Fig. 2 — Input conditioning, one channel</figcaption>
+  </figure>
+
+  <div class="card">
+    <h3>ESP32 → ADS1115</h3>
+    <table>
+      <tr><th>ESP32</th><th>ADS1115</th><th>Purpose</th></tr>
+      <tr><td>GPIO 21</td><td>SDA</td><td>I²C data</td></tr>
+      <tr><td>GPIO 22</td><td>SCL</td><td>I²C clock</td></tr>
+      <tr><td>3V3</td><td>VDD</td><td>Supply — not 5 V</td></tr>
+      <tr><td>GND</td><td>GND</td><td>Common reference</td></tr>
+      <tr><td>—</td><td>ADDR → GND</td><td>Sets address 0x48</td></tr>
+      <tr><td>GPIO 4</td><td>ALRT</td><td>Optional conversion-ready</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Analog inputs</h3>
+    <table>
+      <tr><th>Pin</th><th>Use</th></tr>
+      <tr><td>A0</td><td>Channel 1 — from the front end above</td></tr>
+      <tr><td>A1</td><td>Channel 2 — duplicate the front end</td></tr>
+      <tr><td>A2 / A3</td><td>Spare, or differential pair with A0/A1</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Build order</h3>
+    <ol class="steps">
+      <li>Power the ESP32 alone. Confirm the on-board LED and a serial "hello" before anything else touches the board.</li>
+      <li>Wire only SDA, SCL, 3V3 and GND to the ADS1115. Run an I²C scanner sketch and confirm 0x48 appears.</li>
+      <li>Tie A0 to GND, read it, expect ≈ 0. Tie A0 to 3V3, expect ≈ 17600 counts at ⅔ gain. That proves the ADC.</li>
+      <li>Now build the front end on a separate area of the breadboard. Test it with a multimeter before connecting to A0.</li>
+      <li>Join them. Feed a 1 kHz signal and look at the numbers in the serial monitor.</li>
+      <li>Add 0.1 µF from VDD to GND on both boards. Skipping this gives you noise you will spend a week chasing.</li>
+    </ol>
+  </div>
+
+  <div class="note">
+    <p><strong>Keep analog leads under 5 cm.</strong> Long breadboard jumpers on the input side pick up mains hum and it lands right in your 16-bit reading. Twist the signal and ground wires together if you must run them further.</p>
+  </div>
+</section>
+
+<!-- ================= CODE ================= -->
+<section class="view" id="code" role="tabpanel">
+  <span class="eyebrow">05 · Firmware</span>
+  <h2>ESP32 sketch</h2>
+
+  <div class="card">
+    <h3>Libraries</h3>
+    <p>Arduino IDE → Tools → Manage Libraries. Install all four before compiling.</p>
+    <ul class="plain">
+      <li><code>Adafruit ADS1X15</code> — ADC driver</li>
+      <li><code>ArduinoJson</code> — response serialisation</li>
+      <li><code>AsyncTCP</code> — non-blocking TCP for ESP32</li>
+      <li><code>ESP Async WebServer</code> — the HTTP and WebSocket server</li>
+    </ul>
+    <p>Board manager URL, if you haven't added ESP32 yet: <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></p>
+  </div>
+
+  <div class="codewrap">
+    <div class="bar"><span>oscilloscope.ino</span><button onclick="copyCode(this)">Copy</button></div>
+<pre><code><span class="cm">// ESP32 Oscilloscope — acquisition, measurement, WiFi service</span>
+<span class="k1">#include</span> <span class="k4">&lt;WiFi.h&gt;</span>
+<span class="k1">#include</span> <span class="k4">&lt;AsyncTCP.h&gt;</span>
+<span class="k1">#include</span> <span class="k4">&lt;ESPAsyncWebServer.h&gt;</span>
+<span class="k1">#include</span> <span class="k4">&lt;ArduinoJson.h&gt;</span>
+<span class="k1">#include</span> <span class="k4">&lt;Adafruit_ADS1X15.h&gt;</span>
+
+<span class="cm">// ---- change these two lines ----</span>
+<span class="k1">const char</span>* SSID = <span class="k4">"YourNetwork"</span>;
+<span class="k1">const char</span>* PASS = <span class="k4">"YourPassword"</span>;
+
+<span class="k1">#define</span> N        <span class="k2">1000</span>   <span class="cm">// points per frame</span>
+<span class="k1">#define</span> RATE     <span class="k2">800</span>    <span class="cm">// samples per second</span>
+<span class="k1">#define</span> VREF     <span class="k2">6.144f</span> <span class="cm">// ADS1115 full scale at GAIN_TWOTHIRDS</span>
+
+Adafruit_ADS1115 ads;
+AsyncWebServer   server(<span class="k2">80</span>);
+AsyncWebSocket   ws(<span class="k4">"/ws"</span>);
+hw_timer_t*      tick = <span class="k1">nullptr</span>;
+portMUX_TYPE     mux  = portMUX_INITIALIZER_UNLOCKED;
+
+<span class="k1">volatile</span> <span class="k1">int16_t</span>  buf[N];
+<span class="k1">volatile</span> <span class="k1">uint16_t</span> head = <span class="k2">0</span>;
+<span class="k1">volatile</span> <span class="k1">bool</span>     armed = <span class="k1">true</span>;
+
+<span class="k1">float</span> gainMul   = <span class="k2">1.0</span>;   <span class="cm">// 1, 10 or 100</span>
+<span class="k1">float</span> trigLevel = <span class="k2">0.0</span>;
+<span class="k1">int</span>   trigMode  = <span class="k2">0</span>;     <span class="cm">// 0 auto, 1 rising, 2 falling</span>
+
+<span class="cm">// ---------- acquisition ----------</span>
+<span class="k1">void</span> IRAM_ATTR onTick() {
+  <span class="k1">int16_t</span> raw = ads.getLastConversionResults();
+  ads.startADCReading(MUX_BY_CHANNEL[<span class="k2">0</span>], <span class="k1">false</span>);
+
+  portENTER_CRITICAL_ISR(&amp;mux);
+  buf[head] = raw;
+  <span class="k1">if</span> (++head &gt;= N) { head = <span class="k2">0</span>; armed = <span class="k1">true</span>; }
+  portEXIT_CRITICAL_ISR(&amp;mux);
+}
+
+<span class="cm">// ---------- measurement ----------</span>
+<span class="k1">float</span> toVolts(<span class="k1">int16_t</span> c) { <span class="k1">return</span> (c / <span class="k2">32767.0f</span>) * VREF / gainMul; }
+
+<span class="k1">float</span> measureVpp() {
+  <span class="k1">int16_t</span> hi = buf[<span class="k2">0</span>], lo = buf[<span class="k2">0</span>];
+  <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">1</span>; i &lt; N; i++) {
+    <span class="k1">if</span> (buf[i] &gt; hi) hi = buf[i];
+    <span class="k1">if</span> (buf[i] &lt; lo) lo = buf[i];
+  }
+  <span class="k1">return</span> toVolts(hi) - toVolts(lo);
+}
+
+<span class="k1">float</span> measureRms() {
+  <span class="k1">double</span> acc = <span class="k2">0</span>;
+  <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">0</span>; i &lt; N; i++) { <span class="k1">float</span> v = toVolts(buf[i]); acc += v * v; }
+  <span class="k1">return</span> sqrt(acc / N);
+}
+
+<span class="k1">float</span> measureFreq() {
+  <span class="k1">int32_t</span> sum = <span class="k2">0</span>;
+  <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">0</span>; i &lt; N; i++) sum += buf[i];
+  <span class="k1">int16_t</span> mid = sum / N;                <span class="cm">// DC midpoint, not zero</span>
+
+  <span class="k1">int</span> crossings = <span class="k2">0</span>;
+  <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">1</span>; i &lt; N; i++)
+    <span class="k1">if</span> ((buf[i-<span class="k2">1</span>] &lt; mid) != (buf[i] &lt; mid)) crossings++;
+
+  <span class="k1">return</span> (crossings / <span class="k2">2.0f</span>) * RATE / (<span class="k1">float</span>)N;
+}
+
+<span class="k1">float</span> measureDuty() {
+  <span class="k1">int32_t</span> sum = <span class="k2">0</span>;
+  <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">0</span>; i &lt; N; i++) sum += buf[i];
+  <span class="k1">int16_t</span> mid = sum / N;
+  <span class="k1">int</span> high = <span class="k2">0</span>;
+  <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">0</span>; i &lt; N; i++) <span class="k1">if</span> (buf[i] &gt; mid) high++;
+  <span class="k1">return</span> high * <span class="k2">100.0f</span> / N;
+}
+
+<span class="cm">// ---------- HTTP ----------</span>
+<span class="k1">void</span> routes() {
+
+  server.on(<span class="k4">"/data"</span>, HTTP_GET, [](AsyncWebServerRequest* rq) {
+    AsyncResponseStream* out = rq-&gt;beginResponseStream(<span class="k4">"application/json"</span>);
+    out-&gt;print(<span class="k4">"{\"rate\":"</span>); out-&gt;print(RATE);
+    out-&gt;print(<span class="k4">",\"gain\":"</span>);  out-&gt;print(gainMul);
+    out-&gt;print(<span class="k4">",\"vref\":"</span>);  out-&gt;print(VREF);
+    out-&gt;print(<span class="k4">",\"samples\":["</span>);
+    <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">0</span>; i &lt; N; i++) {
+      out-&gt;print(buf[i]);
+      <span class="k1">if</span> (i &lt; N - <span class="k2">1</span>) out-&gt;print(<span class="k4">','</span>);
+    }
+    out-&gt;print(<span class="k4">"]}"</span>);
+    rq-&gt;send(out);          <span class="cm">// streamed — never allocate 1000 ints in a JsonDocument</span>
+  });
+
+  server.on(<span class="k4">"/measurements"</span>, HTTP_GET, [](AsyncWebServerRequest* rq) {
+    StaticJsonDocument&lt;<span class="k2">256</span>&gt; d;
+    <span class="k1">float</span> f = measureFreq();
+    d[<span class="k4">"freq"</span>]   = f;
+    d[<span class="k4">"period"</span>] = f &gt; <span class="k2">0</span> ? <span class="k2">1.0f</span> / f : <span class="k2">0</span>;
+    d[<span class="k4">"vpp"</span>]    = measureVpp();
+    d[<span class="k4">"rms"</span>]    = measureRms();
+    d[<span class="k4">"duty"</span>]   = measureDuty();
+    String s; serializeJson(d, s);
+    rq-&gt;send(<span class="k2">200</span>, <span class="k4">"application/json"</span>, s);
+  });
+
+  server.on(<span class="k4">"/config"</span>, HTTP_POST,
+    [](AsyncWebServerRequest* rq) {},
+    <span class="k1">nullptr</span>,
+    [](AsyncWebServerRequest* rq, <span class="k1">uint8_t</span>* data, <span class="k1">size_t</span> len, <span class="k1">size_t</span>, <span class="k1">size_t</span>) {
+      StaticJsonDocument&lt;<span class="k2">256</span>&gt; d;
+      <span class="k1">if</span> (deserializeJson(d, data, len)) { rq-&gt;send(<span class="k2">400</span>); <span class="k1">return</span>; }
+      <span class="k1">if</span> (d.containsKey(<span class="k4">"gain"</span>))    gainMul   = d[<span class="k4">"gain"</span>];
+      <span class="k1">if</span> (d.containsKey(<span class="k4">"trigger"</span>)) trigMode  = d[<span class="k4">"trigger"</span>];
+      <span class="k1">if</span> (d.containsKey(<span class="k4">"level"</span>))   trigLevel = d[<span class="k4">"level"</span>];
+      rq-&gt;send(<span class="k2">200</span>, <span class="k4">"application/json"</span>, <span class="k4">"{\"ok\":true}"</span>);
+    });
+
+  server.on(<span class="k4">"/status"</span>, HTTP_GET, [](AsyncWebServerRequest* rq) {
+    StaticJsonDocument&lt;<span class="k2">192</span>&gt; d;
+    d[<span class="k4">"ip"</span>]   = WiFi.localIP().toString();
+    d[<span class="k4">"rssi"</span>] = WiFi.RSSI();
+    d[<span class="k4">"rate"</span>] = RATE;
+    String s; serializeJson(d, s);
+    rq-&gt;send(<span class="k2">200</span>, <span class="k4">"application/json"</span>, s);
+  });
+}
+
+<span class="cm">// ---------- setup ----------</span>
+<span class="k1">void</span> setup() {
+  Serial.begin(<span class="k2">115200</span>);
+
+  Wire.begin(<span class="k2">21</span>, <span class="k2">22</span>);
+  Wire.setClock(<span class="k2">400000</span>);              <span class="cm">// fast mode — needed to hit 800 SPS</span>
+
+  <span class="k1">if</span> (!ads.begin(<span class="k2">0x48</span>)) {
+    Serial.println(<span class="k4">"ADS1115 not responding. Check SDA/SCL and ADDR."</span>);
+    <span class="k1">while</span> (<span class="k2">1</span>) <span class="k1">delay</span>(<span class="k2">1000</span>);
+  }
+  ads.setGain(GAIN_TWOTHIRDS);            <span class="cm">// ±6.144 V</span>
+  ads.setDataRate(RATE_ADS1115_860SPS);
+  ads.startADCReading(MUX_BY_CHANNEL[<span class="k2">0</span>], <span class="k1">false</span>);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(SSID, PASS);
+  <span class="k1">for</span> (<span class="k1">int</span> i = <span class="k2">0</span>; i &lt; <span class="k2">40</span> &amp;&amp; WiFi.status() != WL_CONNECTED; i++) <span class="k1">delay</span>(<span class="k2">250</span>);
+
+  <span class="k1">if</span> (WiFi.status() != WL_CONNECTED) {
+    WiFi.softAP(<span class="k4">"Oscilloscope"</span>, <span class="k4">"12345678"</span>);   <span class="cm">// fallback: connect phone to this</span>
+    Serial.println(WiFi.softAPIP());
+  } <span class="k1">else</span> {
+    Serial.println(WiFi.localIP());                <span class="cm">// type this into the app</span>
+  }
+
+  server.addHandler(&amp;ws);
+  routes();
+  server.begin();
+
+  tick = timerBegin(<span class="k2">0</span>, <span class="k2">80</span>, <span class="k1">true</span>);        <span class="cm">// 80 MHz / 80 = 1 µs ticks</span>
+  timerAttachInterrupt(tick, &amp;onTick, <span class="k1">true</span>);
+  timerAlarmWrite(tick, <span class="k2">1000000</span> / RATE, <span class="k1">true</span>);
+  timerAlarmEnable(tick);
+}
+
+<span class="k1">void</span> loop() {
+  ws.cleanupClients();
+  <span class="k1">delay</span>(<span class="k2">50</span>);
+}
+</code></pre>
+  </div>
+
+  <div class="note">
+    <p><strong>Two details that matter.</strong> <code>/data</code> streams the sample array instead of building a JsonDocument — 1000 integers will not fit in ESP32 stack memory as a document. And <code>Wire.setClock(400000)</code> is what makes 800 SPS achievable; at the default 100 kHz the I²C transaction itself becomes your bottleneck.</p>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<section class="view" id="app" role="tabpanel">
+  <span class="eyebrow">06 · Client</span>
+  <h2>The phone side</h2>
+
+  <div class="mock">
+    <svg viewBox="0 0 270 500" role="img" aria-label="Phone app layout">
+      <rect x="4" y="4" width="262" height="492" rx="26" fill="#191D22" stroke="#3A424B" stroke-width="1.5"/>
+      <rect x="14" y="16" width="242" height="468" rx="18" fill="#20242A"/>
+      <rect x="100" y="22" width="70" height="6" rx="3" fill="#12151A"/>
+
+      <text x="28" y="56" font-family="IBM Plex Mono, monospace" font-size="8" fill="#767D86" letter-spacing="1.4">CH1 · CONNECTED</text>
+      <circle cx="240" cy="52" r="3.5" fill="#63E6D2"/>
+
+      <rect x="26" y="66" width="218" height="128" rx="3" fill="#0B0E11" stroke="#2A3037"/>
+      <g stroke="#1E2A2C" stroke-width=".7">
+        <path d="M26 98 H244 M26 130 H244 M26 162 H244"/>
+        <path d="M80 66 V194 M135 66 V194 M190 66 V194"/>
+      </g>
+      <path d="M28 130 Q46 74 64 130 T100 130 T136 130 T172 130 T208 130 T242 130"
+            fill="none" stroke="#63E6D2" stroke-width="1.6" opacity=".95"/>
+      <path d="M28 130 Q46 74 64 130 T100 130 T136 130 T172 130 T208 130 T242 130"
+            fill="none" stroke="#63E6D2" stroke-width="4" opacity=".14"/>
+
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <text x="30" y="216" fill="#767D86">FREQ</text><text x="30" y="230" fill="#E8E2D6" font-size="13">1.02 kHz</text>
+        <text x="110" y="216" fill="#767D86">VPP</text><text x="110" y="230" fill="#E8E2D6" font-size="13">2.45 V</text>
+        <text x="185" y="216" fill="#767D86">RMS</text><text x="185" y="230" fill="#E8E2D6" font-size="13">0.87 V</text>
+        <text x="30" y="256" fill="#767D86">PERIOD</text><text x="30" y="270" fill="#E8E2D6" font-size="13">980 µs</text>
+        <text x="110" y="256" fill="#767D86">DUTY</text><text x="110" y="270" fill="#E8E2D6" font-size="13">50.2 %</text>
+        <text x="185" y="256" fill="#767D86">PEAK</text><text x="185" y="270" fill="#E8E2D6" font-size="13">1.23 V</text>
+      </g>
+      <line x1="26" y1="286" x2="244" y2="286" stroke="#2A3037"/>
+
+      <g font-family="IBM Plex Mono, monospace" font-size="8" fill="#767D86" letter-spacing="1.2">
+        <text x="30" y="308">GAIN</text><text x="30" y="344">TIMEBASE</text><text x="30" y="380">TRIGGER</text>
+      </g>
+      <g>
+        <rect x="96" y="302" width="148" height="3" rx="2" fill="#2A3037"/>
+        <rect x="96" y="302" width="74" height="3" rx="2" fill="#D6A24C"/>
+        <circle cx="170" cy="303" r="8" fill="#3B424B" stroke="#5A626C"/>
+        <rect x="96" y="338" width="148" height="3" rx="2" fill="#2A3037"/>
+        <rect x="96" y="338" width="44" height="3" rx="2" fill="#D6A24C"/>
+        <circle cx="140" cy="339" r="8" fill="#3B424B" stroke="#5A626C"/>
+        <rect x="96" y="374" width="148" height="3" rx="2" fill="#2A3037"/>
+        <rect x="96" y="374" width="104" height="3" rx="2" fill="#D6A24C"/>
+        <circle cx="200" cy="375" r="8" fill="#3B424B" stroke="#5A626C"/>
+      </g>
+
+      <rect x="26" y="404" width="68" height="32" rx="3" fill="#E2603F"/>
+      <text x="60" y="424" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#12151A" text-anchor="middle" font-weight="600">RECORD</text>
+      <rect x="101" y="404" width="68" height="32" rx="3" fill="#262B32" stroke="#3A424B"/>
+      <text x="135" y="424" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#E8E2D6" text-anchor="middle">EXPORT</text>
+      <rect x="176" y="404" width="68" height="32" rx="3" fill="#262B32" stroke="#3A424B"/>
+      <text x="210" y="424" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#E8E2D6" text-anchor="middle">HOLD</text>
+
+      <rect x="26" y="446" width="218" height="30" rx="3" fill="rgba(99,230,210,.1)" stroke="#63E6D2"/>
+      <text x="135" y="465" font-family="IBM Plex Mono, monospace" font-size="9" fill="#63E6D2" text-anchor="middle" letter-spacing="1.2">192.168.1.42 · 800 SPS</text>
+    </svg>
+  </div>
+  <figcaption style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);text-align:center;margin-bottom:18px">Fig. 3 — Client layout</figcaption>
+
+  <div class="card">
+    <h3>Getting connected</h3>
+    <ol class="steps">
+      <li>Power the ESP32 and open the serial monitor at 115200 baud.</li>
+      <li>Note the IP address it prints. If WiFi failed it starts a hotspot called <code>Oscilloscope</code>, password <code>12345678</code> — join that from the phone instead.</li>
+      <li>Enter the IP in the app and tap Connect. The trace starts immediately.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Endpoints</h3>
+    <table>
+      <tr><th>Route</th><th>Method</th><th>Returns</th></tr>
+      <tr><td>/data</td><td>GET</td><td>1000 raw samples plus rate and gain</td></tr>
+      <tr><td>/measurements</td><td>GET</td><td>Frequency, period, Vpp, RMS, duty</td></tr>
+      <tr><td>/config</td><td>POST</td><td>Sets gain, trigger mode, trigger level</td></tr>
+      <tr><td>/status</td><td>GET</td><td>IP, signal strength, sample rate</td></tr>
+      <tr><td>/ws</td><td>WS</td><td>Push stream for continuous mode</td></tr>
+    </table>
+  </div>
+
+  <div class="codewrap">
+    <div class="bar"><span>client.js</span><button onclick="copyCode(this)">Copy</button></div>
+<pre><code><span class="k1">const</span> host = <span class="k4">"192.168.1.42"</span>;
+
+<span class="cm">// Counts to volts. Do this on the phone, not the ESP32 —</span>
+<span class="cm">// sending int16 instead of float halves the payload.</span>
+<span class="k1">const</span> <span class="k3">toVolts</span> = (c, vref, gain) =&gt; (c / <span class="k2">32767</span>) * vref / gain;
+
+<span class="k1">async function</span> <span class="k3">readFrame</span>() {
+  <span class="k1">const</span> r = <span class="k1">await</span> <span class="k3">fetch</span>(<span class="k4">`http://</span>${host}<span class="k4">/data`</span>);
+  <span class="k1">const</span> { samples, rate, gain, vref } = <span class="k1">await</span> r.<span class="k3">json</span>();
+
+  <span class="k1">const</span> volts = samples.<span class="k3">map</span>(c =&gt; <span class="k3">toVolts</span>(c, vref, gain));
+  <span class="k1">const</span> dt    = <span class="k2">1</span> / rate;                <span class="cm">// seconds between points</span>
+  <span class="k3">draw</span>(volts, dt);
+}
+
+<span class="k1">async function</span> <span class="k3">readMeasurements</span>() {
+  <span class="k1">const</span> m = <span class="k1">await</span> (<span class="k1">await</span> <span class="k3">fetch</span>(<span class="k4">`http://</span>${host}<span class="k4">/measurements`</span>)).<span class="k3">json</span>();
+  ui.freq.textContent = m.freq &gt; <span class="k2">1000</span>
+    ? <span class="k4">`</span>${(m.freq/<span class="k2">1000</span>).<span class="k3">toFixed</span>(<span class="k2">2</span>)}<span class="k4"> kHz`</span>
+    : <span class="k4">`</span>${m.freq.<span class="k3">toFixed</span>(<span class="k2">1</span>)}<span class="k4"> Hz`</span>;
+  ui.vpp.textContent  = <span class="k4">`</span>${m.vpp.<span class="k3">toFixed</span>(<span class="k2">2</span>)}<span class="k4"> V`</span>;
+  ui.rms.textContent  = <span class="k4">`</span>${m.rms.<span class="k3">toFixed</span>(<span class="k2">2</span>)}<span class="k4"> V`</span>;
+}
+
+<span class="k1">function</span> <span class="k3">setGain</span>(g) {                     <span class="cm">// 1, 10 or 100</span>
+  <span class="k1">return</span> <span class="k3">fetch</span>(<span class="k4">`http://</span>${host}<span class="k4">/config`</span>, {
+    method:  <span class="k4">"POST"</span>,
+    headers: { <span class="k4">"Content-Type"</span>: <span class="k4">"application/json"</span> },
+    body:    <span class="k3">JSON.stringify</span>({ gain: g })
+  });
+}
+
+<span class="cm">// Export what is on screen right now</span>
+<span class="k1">function</span> <span class="k3">exportCsv</span>(volts, dt) {
+  <span class="k1">const</span> rows = [<span class="k4">"t_seconds,volts"</span>,
+    ...volts.<span class="k3">map</span>((v, i) =&gt; <span class="k4">`</span>${(i*dt).<span class="k3">toFixed</span>(<span class="k2">6</span>)}<span class="k4">,</span>${v.<span class="k3">toFixed</span>(<span class="k2">5</span>)}<span class="k4">`</span>)];
+  <span class="k1">const</span> url = <span class="k3">URL.createObjectURL</span>(
+    <span class="k1">new</span> <span class="k3">Blob</span>([rows.<span class="k3">join</span>(<span class="k4">"\n"</span>)], { type: <span class="k4">"text/csv"</span> }));
+  <span class="k3">Object.assign</span>(<span class="k3">document.createElement</span>(<span class="k4">"a"</span>),
+    { href: url, download: <span class="k4">"capture.csv"</span> }).<span class="k3">click</span>();
+}
+
+<span class="k3">setInterval</span>(readFrame, <span class="k2">250</span>);
+<span class="k3">setInterval</span>(readMeasurements, <span class="k2">500</span>);
+</code></pre>
+  </div>
+
+  <div class="note">
+    <p><strong>Build it however you like.</strong> This is plain fetch — it drops into OutSystems as a JavaScript node, into React Native as-is, or into a single HTML file served by the ESP32 itself if you want zero install. Draw the trace on a <code>&lt;canvas&gt;</code>; charting libraries choke on 1000 points at 4 fps.</p>
+  </div>
+</section>
+
+<!-- ================= PLAN ================= -->
+<section class="view" id="plan" role="tabpanel">
+  <span class="eyebrow">07 · Schedule</span>
+  <h2>Eight weeks, in order</h2>
+  <p style="margin-bottom:22px">Each week ends with something you can demonstrate. If a week fails, you know exactly which stage broke.</p>
+
+  <div class="card">
+    <div class="wk"><div class="no">WK 01</div>
+      <h4>Order and read</h4>
+      <p>Parts arrive in two days; the datasheets take longer to digest.</p>
+      <ul class="plain"><li>Place the Amazon order</li><li>Install Arduino IDE and the ESP32 board package</li><li>Read the ADS1115 datasheet — sections on PGA and data rate</li><li>Print the ESP32 pinout and tape it to the bench</li></ul>
+    </div>
+    <div class="wk"><div class="no">WK 02</div>
+      <h4>Bring up the ADC</h4>
+      <p>No analog front end yet. Just prove the digital half works.</p>
+      <ul class="plain"><li>Wire I²C, run a bus scanner, see 0x48</li><li>Read A0 tied to GND and to 3V3</li><li>Confirm counts match the expected full-scale maths</li></ul>
+    </div>
+    <div class="wk"><div class="no">WK 03</div>
+      <h4>Build the front end</h4>
+      <p>Divider, coupling cap, buffer, anti-alias filter.</p>
+      <ul class="plain"><li>Assemble on a separate breadboard section</li><li>Verify the divider ratio with a multimeter and a battery</li><li>Connect to A0 and read a DC voltage correctly</li></ul>
+    </div>
+    <div class="wk"><div class="no">WK 04</div>
+      <h4>Timed sampling</h4>
+      <p>The step that separates a scope from a voltmeter.</p>
+      <ul class="plain"><li>Hardware timer ISR at 800 Hz</li><li>Circular buffer of 1000 points</li><li>Verify the interval by toggling a GPIO and timing it</li></ul>
+    </div>
+    <div class="wk"><div class="no">WK 05</div>
+      <h4>Put it on the network</h4>
+      <ul class="plain"><li>WiFi station mode with softAP fallback</li><li>AsyncWebServer with the four routes</li><li>Hit <code>/data</code> from a browser and see the array</li></ul>
+    </div>
+    <div class="wk"><div class="no">WK 06</div>
+      <h4>Measurements</h4>
+      <ul class="plain"><li>Frequency by counting midpoint crossings</li><li>Vpp, RMS, mean, duty cycle</li><li>Check each against a signal you already know</li></ul>
+    </div>
+    <div class="wk"><div class="no">WK 07</div>
+      <h4>The app</h4>
+      <ul class="plain"><li>Canvas trace with a graticule</li><li>Gain, timebase and trigger controls posting to <code>/config</code></li><li>Measurement panel refreshing twice a second</li><li>CSV export</li></ul>
+    </div>
+    <div class="wk"><div class="no">WK 08</div>
+      <h4>Calibrate and document</h4>
+      <ul class="plain"><li>Two-point voltage calibration</li><li>Frequency check against a known source</li><li>Record the error figures — a project without measured accuracy is a demo, not an instrument</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CAL ================= -->
+<section class="view" id="cal" role="tabpanel">
+  <span class="eyebrow">08 · Verification</span>
+  <h2>Prove it is accurate</h2>
+
+  <div class="card">
+    <h3>Voltage — two-point</h3>
+    <ol class="steps">
+      <li>Short the input to ground. Note the reading; this is your offset. Subtract it in firmware.</li>
+      <li>Feed a known DC voltage — a fresh AA cell measured on a multimeter is ideal, around 1.5 V.</li>
+      <li>Divide the true voltage by the reading. That ratio is your scale factor.</li>
+      <li>Apply both: <code>v = (raw − offset) × scale</code>. Expect ±2% across the range afterwards.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Frequency</h3>
+    <p>You need a source you trust. Any of these work:</p>
+    <ul class="plain">
+      <li>A second ESP32 running <code>tone()</code> or <code>ledcWriteTone()</code> at a set frequency</li>
+      <li>A tone generator app playing through the headphone jack — accurate to well under 1%</li>
+      <li>Mains hum picked up on an open probe, which is 50 Hz by definition in India</li>
+    </ul>
+    <p>Sweep 10 Hz, 50 Hz, 100 Hz, 250 Hz. Error should stay under 1% until you approach 300 Hz, where the anti-alias filter starts attenuating and the count degrades. That rolloff is expected — record where it begins.</p>
+  </div>
+
+  <div class="card">
+    <h3>When it looks wrong</h3>
+    <table>
+      <tr><th>Symptom</th><th>Usual cause</th></tr>
+      <tr><td>Flat line</td><td>ADDR pin floating, or the probe ground is not connected to ESP32 ground</td></tr>
+      <tr><td>50 Hz ripple on everything</td><td>Long input leads. Shorten them and add the 0.1 µF decoupling caps</td></tr>
+      <tr><td>Clipped peaks</td><td>Signal exceeds ±6.144 V. Increase the divider ratio or use a ×10 probe</td></tr>
+      <tr><td>Frequency reads double</td><td>Noise crossing the midpoint repeatedly. Add hysteresis to the crossing test</td></tr>
+      <tr><td>Trace stutters</td><td>WiFi congestion. Move to 5 GHz-free channel or use the softAP mode</td></tr>
+      <tr><td>Rate below 800 SPS</td><td><code>Wire.setClock(400000)</code> missing</td></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    <p><strong>Write the numbers down.</strong> Measured offset, scale factor, worst-case error and the frequency where response falls off — that table is the difference between "I built an oscilloscope" and "I built an oscilloscope with ±1.8% voltage accuracy from DC to 280 Hz." Only one of those sentences belongs in a project report.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>ESP32 Oscilloscope · Build manual rev 1.0<br>Low-voltage circuits only · Never connect to mains</p>
+</footer>
+
+</div>
+
+<div class="dock">
+  <div class="l"><b>₹1,390</b><span>Total build cost</span></div>
+  <a href="#" onclick="go('parts');return false">Parts list</a>
+</div>
+
+<script>
+/* ---------- tabs ---------- */
+const tabs = document.querySelectorAll('.tabs button');
+function go(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id===id));
+  tabs.forEach(t=>t.setAttribute('aria-selected', t.dataset.v===id));
+  document.querySelector('nav').scrollIntoView({block:'start'});
+}
+tabs.forEach(t=>t.addEventListener('click',()=>go(t.dataset.v)));
+
+/* ---------- copy ---------- */
+function copyCode(btn){
+  const code = btn.closest('.codewrap').querySelector('code').innerText;
+  navigator.clipboard.writeText(code).then(()=>{
+    const o = btn.textContent; btn.textContent='Copied'; setTimeout(()=>btn.textContent=o,1400);
+  });
+}
+
+/* ---------- the tube ---------- */
+const cv = document.getElementById('tube');
+const cx = cv.getContext('2d');
+const VDIV = [0.1, 0.5, 1, 2, 5];
+const TDIV = [0.5, 1, 2, 5, 10];
+let wave='sine', vIdx=2, tIdx=2, noise=12, phase=0;
+
+const gainEl=document.getElementById('gain'), timeEl=document.getElementById('time'), noiseEl=document.getElementById('noise');
+const gainV=document.getElementById('gain-v'), timeV=document.getElementById('time-v'), noiseV=document.getElementById('noise-v');
+const roL=document.getElementById('ro-l'), roR=document.getElementById('ro-r');
+
+function fill(el){ el.style.setProperty('--fill', ((el.value-el.min)/(el.max-el.min)*100)+'%'); }
+[gainEl,timeEl,noiseEl].forEach(fill);
+
+function sync(){
+  vIdx=+gainEl.value; tIdx=+timeEl.value; noise=+noiseEl.value;
+  gainV.textContent = VDIV[vIdx].toFixed(2)+' V';
+  timeV.textContent = TDIV[tIdx].toFixed(2)+' ms';
+  noiseV.textContent = noise<8?'Clean':noise<40?'Low':noise<75?'Noisy':'Severe';
+  roL.textContent = 'CH1 · '+VDIV[vIdx].toFixed(2)+' V/div';
+  roR.textContent = TDIV[tIdx].toFixed(2)+' ms/div';
+  [gainEl,timeEl,noiseEl].forEach(fill);
+}
+[gainEl,timeEl,noiseEl].forEach(el=>el.addEventListener('input',sync));
+sync();
+
+document.querySelectorAll('.wavepick button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.wavepick button').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true'); wave=b.dataset.w;
+  });
+});
+
+function shape(t){
+  switch(wave){
+    case 'square': return Math.sign(Math.sin(t))||1;
+    case 'tri':    return (2/Math.PI)*Math.asin(Math.sin(t));
+    case 'pwm':    return ((t/(2*Math.PI))%1) < 0.28 ? 1 : -1;
+    default:       return Math.sin(t);
+  }
+}
+
+function resize(){
+  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio||1, 2);
+  cv.width = r.width*d; cv.height = r.height*d;
+  cx.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize', resize); resize();
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function frame(){
+  const w = cv.width/(Math.min(devicePixelRatio||1,2));
+  const h = cv.height/(Math.min(devicePixelRatio||1,2));
+  cx.clearRect(0,0,w,h);
+  cx.fillStyle='#0B0E11'; cx.fillRect(0,0,w,h);
+
+  // graticule: 10 x 8 divisions, as on a real tube
+  const dx=w/10, dy=h/8;
+  cx.strokeStyle='rgba(99,230,210,.10)'; cx.lineWidth=1;
+  cx.beginPath();
+  for(let i=1;i<10;i++){cx.moveTo(i*dx,0);cx.lineTo(i*dx,h);}
+  for(let i=1;i<8;i++){cx.moveTo(0,i*dy);cx.lineTo(w,i*dy);}
+  cx.stroke();
+  // centre axes, brighter
+  cx.strokeStyle='rgba(99,230,210,.22)';
+  cx.beginPath(); cx.moveTo(0,h/2); cx.lineTo(w,h/2); cx.moveTo(w/2,0); cx.lineTo(w/2,h); cx.stroke();
+  // tick marks on the centre lines
+  cx.strokeStyle='rgba(99,230,210,.16)';
+  cx.beginPath();
+  for(let i=0;i<50;i++){const x=i*w/50; cx.moveTo(x,h/2-3); cx.lineTo(x,h/2+3);}
+  for(let i=0;i<40;i++){const y=i*h/40; cx.moveTo(w/2-3,y); cx.lineTo(w/2+3,y);}
+  cx.stroke();
+
+  // trace: amplitude scales inversely with V/div, cycles with ms/div
+  const amp    = (h/8) * (1.6/VDIV[vIdx]) * 1.0;
+  const cycles = 12 / TDIV[tIdx];
+  const clamp  = h/2 - 4;
+
+  cx.beginPath();
+  for(let px=0; px<=w; px++){
+    const t = (px/w)*cycles*2*Math.PI + phase;
+    let v = shape(t)*amp;
+    if(noise>0) v += (Math.random()-0.5)*noise*0.22;
+    v = Math.max(-clamp, Math.min(clamp, v));
+    px===0 ? cx.moveTo(px, h/2 - v) : cx.lineTo(px, h/2 - v);
+  }
+  cx.strokeStyle='rgba(99,230,210,.16)'; cx.lineWidth=6; cx.stroke();   // bloom
+  cx.strokeStyle='#63E6D2'; cx.lineWidth=1.7; cx.stroke();              // beam
+
+  if(!still) phase -= 0.035;
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

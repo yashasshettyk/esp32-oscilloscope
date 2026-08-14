@@ -1,0 +1,55 @@
+.wiring {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wire-fig {
+  margin: 14px 0;
+}
+.wire-fig svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--recess);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  padding: 10px;
+}
+
+.wire-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.wire-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wire-legend i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.wiring table {
+  margin-top: 12px;
+}
+.wiring table th {
+  position: static;
+}
+.wiring .note {
+  margin-top: 12px;
+}
+
+.wiring ol.steps {
+  margin-top: 4px;
+}

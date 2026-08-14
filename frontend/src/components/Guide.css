@@ -1,0 +1,23 @@
+/* Fills the available width, but as a multi-column grid rather than one
+   very wide column — full-bleed body text would give uncomfortably long
+   line lengths to read. */
+.guide {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-content: start;
+}
+.guide code {
+  white-space: nowrap;
+}
+
+@media (min-width: 820px) {
+  .guide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1400px) {
+  .guide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

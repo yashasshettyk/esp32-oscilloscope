@@ -1,0 +1,87 @@
+.setup-guide {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-content: start;
+}
+
+@media (min-width: 900px) {
+  .setup-guide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The intro banner reads better spanning the full width */
+  .sg-hero {
+    grid-column: 1 / -1;
+  }
+}
+
+.sg-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.sg-stage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--recess);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  padding: 8px 12px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.sg-num {
+  color: var(--brass);
+}
+
+.sg-parts {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.sg-part {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.sg-part:last-child {
+  border-bottom: none;
+}
+.sg-part-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.sg-part-name {
+  font-family: "Chakra Petch", sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+}
+.sg-part-price {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 13px;
+  color: var(--brass);
+  flex: none;
+}
+.sg-part-note {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+.setup-guide .note {
+  margin-top: 12px;
+}
+.setup-guide table {
+  margin-top: 4px;
+}
+.setup-guide table th {
+  position: static;
+}
